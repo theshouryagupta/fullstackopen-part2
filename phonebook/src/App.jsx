@@ -1,44 +1,15 @@
 import { useState, useEffect } from 'react';
 import phonebookService from './services/phonebook';
-
-const Filter = ({ searchQuery, onChange }) => {
-  return (
-    <div>
-      filter shown with <input value={searchQuery} onChange={onChange} />
-    </div>
-  );
-};
-
-const PersonForm = ({ onSubmit, onChangeName, onChangeNumber, newContact }) => {
-  return (
-    <form onSubmit={onSubmit}>
-      <div>
-        name: <input value={newContact.name} onChange={onChangeName} required />
-      </div>
-      <div>
-        number:{' '}
-        <input value={newContact.number} onChange={onChangeNumber} required />
-      </div>
-      <div>
-        <button type="submit">add</button>
-      </div>
-    </form>
-  );
-};
-
-const Person = ({ person, deletePerson }) => {
-  return (
-    <p>
-      {person.name} {person.number}{' '}
-      <button onClick={deletePerson}>Delete</button>
-    </p>
-  );
-};
+import Filter from './components/Filter';
+import PersonForm from './components/PersonForm';
+import Person from './components/Person';
+import Notification from './components/Notification';
 
 const App = () => {
   const [persons, setPersons] = useState([]);
   const [newContact, setNewContact] = useState({ name: '', number: '' });
   const [searchQuery, setSearchQuery] = useState('');
+  const [notification, setNotification] = useState({ type: '', message: '' });
 
   const filteredContacts = persons.filter((person) =>
     person.name.toLowerCase().includes(searchQuery.toLowerCase()),
@@ -63,6 +34,11 @@ const App = () => {
       };
       phonebookService.addContact(newContactToAdd).then((addedContact) => {
         setPersons(persons.concat(addedContact));
+        setNotification({
+          type: 'success',
+          message: `Added ${newContact.name}`,
+        });
+        setTimeout(() => setNotification({ type: '', message: '' }), 5000);
       });
     } else {
       if (
@@ -77,13 +53,25 @@ const App = () => {
           ...contactToUpdate,
           number: newContact.number,
         };
-        phonebookService.updatePerson(updatedContact).then((result) => {
-          setPersons(
-            persons.map((person) =>
-              person.id === result.id ? result : person,
-            ),
-          );
-        });
+        phonebookService
+          .updatePerson(updatedContact)
+          .then((result) => {
+            setPersons(
+              persons.map((person) =>
+                person.id === result.id ? result : person,
+              ),
+            );
+          })
+          .catch((error) => {
+            setNotification({
+              type: error,
+              message: `Information of ${contactToUpdate.name} has already been removed from server`,
+            });
+            setTimeout(() => setNotification({ type: '', message: '' }), 5000);
+            setPersons(
+              persons.filter((person) => person.id !== contactToUpdate.id),
+            );
+          });
       }
     }
     setNewContact({ name: '', number: '' });
@@ -114,6 +102,9 @@ const App = () => {
   return (
     <div>
       <h2>Phonebook</h2>
+      {notification.message !== '' && (
+        <Notification notification={notification} />
+      )}
       <Filter search={searchQuery} onChange={handleChangeSearch} />
 
       <h2>add a new</h2>

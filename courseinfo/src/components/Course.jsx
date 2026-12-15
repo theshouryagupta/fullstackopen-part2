@@ -1,5 +1,5 @@
 const Header = (props) => {
-  return <h1>{props.coursename}</h1>;
+  return <h2>{props.coursename}</h2>;
 };
 
 const Part = ({ part }) => {
